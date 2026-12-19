@@ -60,15 +60,17 @@
 | `PIGEM_RECOVERY_CALLBACK` | `https://pigem-preview.vercel.app/login.html` | `https://pigem.vercel.app/login.html` | `http://localhost:3000/login.html` |
 | `SCREENING_WORKER_SECRET` | `openssl rand -hex 32` | `openssl rand -hex 32` (DIFFERENT!) | `openssl rand -hex 32` |
 
-### SMS Variables (if using Textbee)
+### SMS Variables (Required for All Environments)
 
 | Variable | Preview | Production | Development |
 |----------|---------|------------|-------------|
 | `TEXTBEE_API_KEY` | Test device key | Production device key | Test device key |
 | `TEXTBEE_DEVICE_ID` | Test device ID | Production device ID | Test device ID |
 | `TEXTBEE_SIM_SLOT_INDEX` | `0` | `0` | `0` |
-| `PIGEM_SMS_MODE` | `simulated` | `textbee` | `simulated` |
-| `PIGEM_PHONE_AUTH_ENABLED` | `0` | `1` (after verified) | `0` |
+| `PIGEM_SMS_MODE` | `textbee` | `textbee` | `textbee` |
+| `PIGEM_PHONE_AUTH_ENABLED` | `1` | `1` | `1` |
+
+> **Note:** `PIGEM_SMS_MODE` MUST be `textbee` in all environments for SMS to work. `simulated` mode only works locally and returns fake success. `off` disables SMS entirely.
 
 ---
 
@@ -121,18 +123,10 @@ Method: POST
 Headers: Authorization: Bearer YOUR_SCREENING_WORKER_SECRET
 ```
 
-### Notifications Worker (every 5 minutes)
+### Notifications Worker (every 10 minutes)
 ```
 Path: /api/notifications/worker
-Schedule: */5 * * * *
-Method: POST
-Headers: Authorization: Bearer YOUR_SCREENING_WORKER_SECRET
-```
-
-### Database Maintenance (daily at 2 AM UTC)
-```
-Path: /api/admin/maintenance
-Schedule: 0 2 * * *
+Schedule: */10 * * * *
 Method: POST
 Headers: Authorization: Bearer YOUR_SCREENING_WORKER_SECRET
 ```
@@ -147,11 +141,13 @@ Headers: Authorization: Bearer YOUR_SCREENING_WORKER_SECRET
     },
     {
       "path": "/api/notifications/worker",
-      "schedule": "*/5 * * * *"
+      "schedule": "*/10 * * * *"
     }
   ]
 }
 ```
+
+> **Note:** The `SCREENING_WORKER_SECRET` must be the same value in Vercel Environment Variables AND in the cron job headers. Generate once: `openssl rand -hex 32`
 
 ---
 
